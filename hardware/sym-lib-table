@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "EEG-EEP-8C_Custom")(type "KiCad")(uri "${KIPRJMOD}/libs/EEG-EEP-8C_Custom.kicad_sym")(options "")(descr "EEG-EEP-8C Custom BOM Symbols & Domain Power Rails"))
+)
