@@ -1,0 +1,82 @@
+* EEG-EEP-8C Differential & Common-Mode Anti-Aliasing Filter Transfer Function (ngspice)
+* Sweeps 0.01 Hz to 1 MHz to verify:
+*   1. Differential-mode -3 dB cutoff frequency (~16.9 kHz: Raa=1.0k, Cdiff=4.7nF C0G, Ccm=100pF C0G)
+*   2. Passband flatness across EEG & ERP/EIS band (0.1 Hz - 1000 Hz)
+*   3. Attenuation at ADS1299 Delta-Sigma modulator sampling rate (f_MOD = 1.024 MHz)
+*   4. Common-mode cutoff frequency (~1.59 MHz) keeping Ccm phase error negligible at 50/60 Hz
+
+* ============================================================================
+* CIRCUIT A: DIFFERENTIAL-MODE RESPONSE (1.0 V Differential Input: +0.5V / -0.5V)
+* Includes OPA4376 unity-gain buffer (GBW = 5.5 MHz, Rout = 0.5 Ohm)
+*        + TMUX1134PWR SPDT switch (Ron = 2.0 Ohm, Con = 12 pF)
+*        + Differential C0G AAF (Raa = 1.0 kOhm, Cdiff = 4.7 nF, Ccm = 100 pF)
+*        + ADS1299 Input Stage (Rin = 1 GOhm)
+* ============================================================================
+Vdiff_p src_dp 0 AC  0.5 0
+Vdiff_n src_dn 0 AC -0.5 0
+
+* OPA4376 single-pole 5.5 MHz buffer + Rout=0.5 Ohm + TMUX1134 Ron=2.0 Ohm
+Ebuf_dp   b1_dp 0 src_dp 0 1.0
+Rp_bw_dp  b1_dp b2_dp 100
+Cp_bw_dp  b2_dp 0 289.4p
+Eout_dp   b3_dp 0 b2_dp 0 1.0
+Rout_dp   b3_dp mux_dp 0.5
+Rmux_dp   mux_dp sw_dp 2.0
+Cmux_dp   sw_dp 0 12p
+
+Ebuf_dn   b1_dn 0 src_dn 0 1.0
+Rp_bw_dn  b1_dn b2_dn 100
+Cp_bw_dn  b2_dn 0 289.4p
+Eout_dn   b3_dn 0 b2_dn 0 1.0
+Rout_dn   b3_dn mux_dn 0.5
+Rmux_dn   mux_dn sw_dn 2.0
+Cmux_dn   sw_dn 0 12p
+
+* Differential C0G Anti-Aliasing RC Network
+Raa_dp  sw_dp  adc_dp 1.0k
+Raa_dn  sw_dn  adc_dn 1.0k
+Cdiff   adc_dp adc_dn 4.7n
+Ccm_dp  adc_dp 0      100p
+Ccm_dn  adc_dn 0      100p
+Radc_dp adc_dp 0      1G
+Radc_dn adc_dn 0      1G
+
+* Ideal pure differential RC reference (R=1k+1k, Cdiff=4.7nF only -> 16.93 kHz theoretical)
+Rref_p  src_dp ref_dp 1.0k
+Rref_n  src_dn ref_dn 1.0k
+Cref_d  ref_dp ref_dn 4.7n
+
+* ============================================================================
+* CIRCUIT B: COMMON-MODE RESPONSE (1.0 V Common-Mode Input on Both P & N)
+* ============================================================================
+Vcm_src src_cm 0 AC 1.0 0
+
+Rout_cmp src_cm sw_cmp 2.5
+Rout_cmn src_cm sw_cmn 2.5
+Raa_cmp  sw_cmp adc_cmp 1.0k
+Raa_cmn  sw_cmn adc_cmn 1.0k
+Cdiff_cm adc_cmp adc_cmn 4.7n
+Ccm_cmp  adc_cmp 0       100p
+Ccm_cmn  adc_cmn 0       100p
+Radc_cmp adc_cmp 0       1G
+Radc_cmn adc_cmn 0       1G
+
+.ac dec 100 0.01 10Meg
+
+.control
+run
+let h_diff_db = 20 * log10(abs(v(adc_dp) - v(adc_dn)))
+let h_ref_db  = 20 * log10(abs(v(ref_dp) - v(ref_dn)))
+let h_cm_db   = 20 * log10(abs(0.5 * (v(adc_cmp) + v(adc_cmn))))
+
+meas ac gain_0p1hz_db   FIND h_diff_db AT=0.1
+meas ac gain_50hz_db    FIND h_diff_db AT=50
+meas ac gain_500hz_db   FIND h_diff_db AT=500
+meas ac gain_1khz_db    FIND h_diff_db AT=1000
+meas ac fc_diff_ideal_hz WHEN h_ref_db=-3.0103
+meas ac fc_diff_full_hz  WHEN h_diff_db=-3.0103
+meas ac atten_1p024mhz_db FIND h_diff_db AT=1.024Meg
+meas ac fc_cm_hz         WHEN h_cm_db=-3.0103
+quit
+.endc
+.end

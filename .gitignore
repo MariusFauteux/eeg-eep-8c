@@ -1,5 +1,6 @@
 # KiCad 10 temporary, lock, and backup files
 *-backups/
+*.kicad_prl
 fp-info-cache
 sym-lib-table.lck
 fp-lib-table.lck

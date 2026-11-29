@@ -10,9 +10,9 @@ Open research 8-channel `ADS1299` + `nRF52840` biopotential acquisition and 9-fr
 - **EDA & Fabrication Target**: **KiCad `10.0.8`** + KiCad MCP Server, 4-layer $80 \times 120\text{ mm}$ single-sided-Top-SMT PCB constrained to **PCBWay standard pool & turnkey PCBA rules** (`0.15 mm` min track/space, `0.30/0.60 mm` vias, Green LPI mask, ENIG `1U"`).
 
 ## Repository Layout
-- `docs/architecture_v1.md` — Full v1.0 hardware, firmware, BOM, PCBWay DFM, and experimental characterization specification.
-- `hardware/` — KiCad 10 project, `EEG-EEP-8C.kicad_dru` PCBWay custom DRC rules, schematics, 4-layer PCB layout, and manufacturing outputs.
-- `simulations/` — `ngspice` analog front-end verification decks (`afe_cmrr_mismatch.cir`).
+- `docs/architecture_v1.md` & `docs/phase2_verification_report.md` — Full v1.0 hardware/firmware/BOM/PCBWay specification and Phase 2 ERC + SPICE verification report.
+- `hardware/` — KiCad 10 project (`EEG-EEP-8C.kicad_pro`), hierarchical schematics (`EEG-EEP-8C`, `AFE_Input_Block`, `ADS1299_Core`, `Power_Iso_USBC`, `nRF52840_Triggers_SD`), custom symbols (`libs/EEG-EEP-8C_Custom.kicad_sym`), `EEG-EEP-8C.kicad_dru` PCBWay custom DRC rules, and exported PDF/BOM (`exports/`).
+- `simulations/` — `ngspice` analog front-end & DRL verification decks (`afe_cmrr_mismatch.cir`, `drl_loop_stability.cir`, `afe_aaf_transfer.cir`).
 - `firmware/` — `nRF52840` embedded firmware (`PPI->SPIM` DMA, 9-point Goertzel EIS, BLE/USB/BDF+ SD logging).
 - `software/` — Python host acquisition, `Lab Streaming Layer` (`pylsl`) bridge, and `MNE-Python` / EIS comparison suite.
 - `.mcp.json` — KiCad 10 MCP server definitions (`kicad` via `KiCAD-MCP-Server` and `kicad-ipc` via `kicad-mcp-kipy`).
