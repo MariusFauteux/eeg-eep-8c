@@ -1,0 +1,68 @@
+* EEG-EEP-8C AFE Input Impedance Mismatch CMRR Simulation (ngspice)
+* Compares 50 Hz Common-Mode-to-Differential conversion under severe mismatch:
+*   Electrode P (PEDOT:PSS/Ag + ChCl:Gly DES): Rp = 50 kOhm || Cp = 10 nF
+*   Electrode N (Commercial Wet Ag/AgCl):      Rn = 5 kOhm  || Cn = 47 nF
+*
+* Case A: Unbuffered passive RC front-end (Rprot=4.99k, Raa=1k, Ccm=1nF, Cdiff=4.7nF)
+* Case B: EEG-EEP-8C OPA4376 Buffered + PCB-Guarded front-end (Cin_eff = 3 pF, Rin = 1 TOhm)
+
+* 1 V AC Common-Mode 50 Hz Interference Source on Subject Body
+Vcm body 0 AC 1.0 0
+
+* --- CASE A: Unbuffered Passive AFE ---
+Rp_a body ep_a 50k
+Cp_a body ep_a 10n
+Rn_a body en_a 5k
+Cn_a body en_a 47n
+
+Rprot_pa ep_a np_a 4.99k
+Rprot_na en_a nn_a 4.99k
+Raa_pa   np_a adcp_a 1k
+Raa_na   nn_a adcn_a 1k
+Ccm_pa   adcp_a 0 1n
+Ccm_na   adcn_a 0 1n
+Cdiff_a  adcp_a adcn_a 4.7n
+Rin_pa   adcp_a 0 1G
+Rin_na   adcn_a 0 1G
+
+* --- CASE B: EEG-EEP-8C Buffered + On-PCB Guarded AFE (IMP_MODE = 0) ---
+Rp_b body ep_b 50k
+Cp_b body ep_b 10n
+Rn_b body en_b 5k
+Cn_b body en_b 47n
+
+Rprot_pb ep_b bufp_in 4.99k
+Rprot_nb en_b bufn_in 4.99k
+
+* OPA4376 Input Impedance with On-PCB Guard Ring (~3 pF effective, 1 TOhm)
+Rin_pb bufp_in 0 1T
+Cin_pb bufp_in 0 3p
+Rin_nb bufn_in 0 1T
+Cin_nb bufn_in 0 3p
+
+* Unity-gain buffer (GBW ~ 5.5 MHz single-pole model, Rout = 0.5 Ohm)
+Ebuf_p bufp_int 0 bufp_in 0 1.0
+Rbuf_p bufp_int bufp_out 0.5
+Ebuf_n bufn_int 0 bufn_in 0 1.0
+Rbuf_n bufn_int bufn_out 0.5
+
+* Downstream Anti-Aliasing RC (isolated from electrode impedance by buffer!)
+Raa_pb   bufp_out adcp_b 1k
+Raa_nb   bufn_out adcn_b 1k
+Ccm_pb   adcp_b 0 100p
+Ccm_nb   adcn_b 0 100p
+Cdiff_b  adcp_b adcn_b 4.7n
+
+.ac dec 20 1 10k
+
+.control
+run
+let vdiff_unbuf = abs(v(adcp_a) - v(adcn_a))
+let vdiff_buf   = abs(v(adcp_b) - v(adcn_b))
+let cmrr_unbuf_db = -20 * log10(vdiff_unbuf)
+let cmrr_buf_db   = -20 * log10(vdiff_buf)
+meas ac cmrr_50hz_unbuffered_db FIND cmrr_unbuf_db AT=50
+meas ac cmrr_50hz_buffered_db   FIND cmrr_buf_db   AT=50
+quit
+.endc
+.end

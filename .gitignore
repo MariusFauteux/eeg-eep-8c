@@ -1,0 +1,32 @@
+# KiCad 10 temporary, lock, and backup files
+*-backups/
+fp-info-cache
+sym-lib-table.lck
+fp-lib-table.lck
+*.lck
+~*
+_autosave-*
+*.dsn
+*.ses
+
+# Simulation outputs
+*.raw
+*.log
+*.plt
+
+# Firmware build artifacts (Zephyr / PlatformIO)
+firmware/build/
+firmware/.pio/
+*.elf
+*.hex
+*.bin
+*.uf2
+*.map
+
+# Python & OS
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.DS_Store

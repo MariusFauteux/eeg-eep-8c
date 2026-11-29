@@ -1,0 +1,48 @@
+(version 1)
+
+# =============================================================================
+# EEG-EEP-8C (v1.0) — PCBWay Standard 4-Layer + Turnkey PCBA Custom Design Rules
+# Target Fab: PCBWay Standard Pool (1.6mm FR-4 TG150, 1oz Outer / 0.5oz Inner,
+#             Green LPI Solder Mask, ENIG 1U", Single-Sided Top SMT Assembly)
+# =============================================================================
+
+# 1. Global Track, Via & Annular Ring Minimums (Zero-Surcharge PCBWay Tier)
+(rule "PCBWay_Standard_Track_And_Via_Limits"
+  (constraint track_width (min 0.15mm) (opt 0.20mm))
+  (constraint clearance (min 0.15mm))
+  (constraint via_diameter (min 0.60mm) (opt 0.60mm))
+  (constraint via_drill (min 0.30mm) (opt 0.30mm))
+  (constraint annular_width (min 0.15mm))
+  (constraint hole_to_hole (min 0.30mm))
+)
+
+# 2. Board Edge & Routed Isolation Slot Copper Clearance
+(rule "PCBWay_Edge_And_Slot_Clearance"
+  (constraint edge_clearance (min 0.40mm))
+)
+
+# 3. Solder Mask & Silkscreen DFM (Green LPI supports >= 0.08mm bridge on TQFP-64)
+(rule "PCBWay_Silkscreen_And_Mask_Limits"
+  (layer "F.Silkscreen" "B.Silkscreen")
+  (constraint silk_clearance (min 0.15mm))
+  (constraint text_thickness (min 0.15mm))
+  (constraint text_height (min 0.80mm))
+)
+
+# 4. 5 kVrms Reinforced Galvanic Isolation Creepage/Clearance Across USB-C Slot
+(rule "USB_Galvanic_Isolation_Barrier_Creepage"
+  (condition "A.NetClass == 'Iso_USB_Primary' && B.NetClass != 'Iso_USB_Primary'")
+  (constraint clearance (min 5.50mm))
+)
+
+# 5. Guarded High-Z Electrode Input Nodes (Keep general nets clear of guarded pads)
+(rule "HighZ_Electrode_Input_Clearance"
+  (condition "A.NetClass == 'HighZ_Electrode' && B.NetClass != 'Active_Guard'")
+  (constraint clearance (min 0.35mm))
+)
+
+# 6. Power Rail Minimum Copper Width
+(rule "Power_Rail_Width"
+  (condition "A.NetClass == 'Power'")
+  (constraint track_width (min 0.40mm) (opt 0.60mm))
+)
