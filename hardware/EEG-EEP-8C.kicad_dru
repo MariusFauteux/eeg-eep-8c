@@ -14,14 +14,22 @@
   (constraint via_drill (min 0.30mm) (opt 0.30mm))
   (constraint annular_width (min 0.15mm))
   (constraint hole_to_hole (min 0.30mm))
+  (constraint hole_clearance (min 0.18mm))
 )
 
-# 2. Board Edge & Routed Isolation Slot Copper Clearance
+# 2. Single-Sided Top SMT Enforcement (Zero Bottom-Side Footprints)
+(rule "PCBWay_Single_Sided_Top_SMT"
+  (layer "B.Cu")
+  (condition "A.Type == 'Footprint'")
+  (constraint disallow footprint)
+)
+
+# 3. Board Edge & Routed Isolation Slot Copper Clearance
 (rule "PCBWay_Edge_And_Slot_Clearance"
   (constraint edge_clearance (min 0.40mm))
 )
 
-# 3. Solder Mask & Silkscreen DFM (Green LPI supports >= 0.08mm bridge on TQFP-64)
+# 4. Solder Mask & Silkscreen DFM (Green LPI supports >= 0.08mm bridge on TQFP-64)
 (rule "PCBWay_Silkscreen_And_Mask_Limits"
   (layer "F.Silkscreen" "B.Silkscreen")
   (constraint silk_clearance (min 0.15mm))
@@ -29,20 +37,55 @@
   (constraint text_height (min 0.80mm))
 )
 
-# 4. 5 kVrms Reinforced Galvanic Isolation Creepage/Clearance Across USB-C Slot
+# 5. 5 kVrms Reinforced Galvanic Isolation Creepage/Clearance Across USB-C Slot
 (rule "USB_Galvanic_Isolation_Barrier_Creepage"
   (condition "A.NetClass == 'Iso_USB_Primary' && B.NetClass != 'Iso_USB_Primary'")
   (constraint clearance (min 5.50mm))
 )
 
-# 5. Guarded High-Z Electrode Input Nodes (Keep general nets clear of guarded pads)
-(rule "HighZ_Electrode_Input_Clearance"
-  (condition "A.NetClass == 'HighZ_Electrode' && B.NetClass != 'Active_Guard'")
+# 6. Single-Point Star-Ground Enforcement (AGND <-> DGND only join inside NT1)
+(rule "Star_Ground_Domain_Separation"
+  (condition "A.NetName == 'AGND' && B.NetName == 'DGND' && !A.insideCourtyard('NT1') && !B.insideCourtyard('NT1')")
+  (constraint clearance (min 0.50mm))
+)
+
+# 7. Guarded High-Z Electrode, TIA & DRL Summing Nodes
+#    - Keep non-guard copper >= 0.35mm away on open PCB outside fine-pitch IC leadframes
+#    - Allow Active_Guard copper rings at 0.15mm-0.20mm around guarded High-Z nodes
+(rule "HighZ_Electrode_To_NonGuard_Clearance"
+  (condition "A.NetClass == 'HighZ_Electrode' && B.NetClass != 'Active_Guard' && B.NetClass != 'HighZ_Electrode' && !A.insideCourtyard('U*') && !B.insideCourtyard('U*')")
   (constraint clearance (min 0.35mm))
 )
 
-# 6. Power Rail Minimum Copper Width
-(rule "Power_Rail_Width"
-  (condition "A.NetClass == 'Power'")
+(rule "HighZ_Electrode_To_ActiveGuard_Coupling"
+  (condition "A.NetClass == 'HighZ_Electrode' && B.NetClass == 'Active_Guard'")
+  (constraint clearance (min 0.15mm) (opt 0.20mm))
+)
+
+# 8. Crosstalk Isolation Between High-Speed Digital & Precision Analog Nets
+(rule "Digital_HighSpeed_To_Analog_Isolation"
+  (condition "A.NetClass == 'Digital_HighSpeed' && (B.NetClass == 'AFE_Analog_Precision' || B.NetClass == 'HighZ_Electrode' || B.NetClass == 'Active_Guard')")
+  (constraint clearance (min 0.80mm))
+)
+
+# 9. Power Rail Trunk Widths + Fine-Pitch IC Pad Neckdown Allowance
+(rule "Power_HighCurrent_Trunk_Width"
+  (condition "A.NetClass == 'Power_HighCurrent' && !A.insideCourtyard('U1') && !A.insideCourtyard('U16') && !A.insideCourtyard('U17') && !A.insideCourtyard('U18') && !A.insideCourtyard('U19') && !A.insideCourtyard('U12')")
   (constraint track_width (min 0.40mm) (opt 0.60mm))
+)
+
+(rule "Power_Analog_Clean_Trunk_Width"
+  (condition "A.NetClass == 'Power_Analog_Clean' && !A.insideCourtyard('U1') && !A.insideCourtyard('U2') && !A.insideCourtyard('U3') && !A.insideCourtyard('U4') && !A.insideCourtyard('U5') && !A.insideCourtyard('U7') && !A.insideCourtyard('U8') && !A.insideCourtyard('U9') && !A.insideCourtyard('U10') && !A.insideCourtyard('U11') && !A.insideCourtyard('U18')")
+  (constraint track_width (min 0.30mm) (opt 0.40mm))
+)
+
+(rule "Power_FinePitch_Pad_Neckdown"
+  (condition "(A.NetClass == 'Power_HighCurrent' || A.NetClass == 'Power_Analog_Clean') && (A.insideCourtyard('U1') || A.insideCourtyard('U2') || A.insideCourtyard('U3') || A.insideCourtyard('U4') || A.insideCourtyard('U5') || A.insideCourtyard('U7') || A.insideCourtyard('U8') || A.insideCourtyard('U9') || A.insideCourtyard('U10') || A.insideCourtyard('U11') || A.insideCourtyard('U12') || A.insideCourtyard('U16') || A.insideCourtyard('U17') || A.insideCourtyard('U18') || A.insideCourtyard('U19'))")
+  (constraint track_width (min 0.22mm) (opt 0.30mm))
+)
+
+# 10. USB 2.0 Controlled-Impedance Differential Pair Geometry (90 Ohm Diff on 4L Stackup)
+(rule "USB_Differential_Pair_Geometry"
+  (condition "A.NetClass == 'USB_Diff_Iso' || (A.NetClass == 'Iso_USB_Primary' && A.inDiffPair('*'))")
+  (constraint track_width (min 0.22mm) (opt 0.26mm) (max 0.32mm))
 )
