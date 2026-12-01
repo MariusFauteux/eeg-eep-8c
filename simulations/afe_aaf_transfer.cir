@@ -1,43 +1,44 @@
-* EEG-EEP-8C Differential & Common-Mode Anti-Aliasing Filter Transfer Function (ngspice)
-* Sweeps 0.01 Hz to 1 MHz to verify:
-*   1. Differential-mode -3 dB cutoff frequency (~16.9 kHz: Raa=1.0k, Cdiff=4.7nF C0G, Ccm=100pF C0G)
-*   2. Passband flatness across EEG & ERP/EIS band (0.1 Hz - 1000 Hz)
-*   3. Attenuation at ADS1299 Delta-Sigma modulator sampling rate (f_MOD = 1.024 MHz)
-*   4. Common-mode cutoff frequency (~1.59 MHz) keeping Ccm phase error negligible at 50/60 Hz
+* EEG-EEP-8C Pre-Mux Anti-Aliasing Filter & IMP_MODE=1 Lead-Off Shunting Verification (ngspice)
+* Sweeps 0.01 Hz to 10 MHz to verify:
+*   1. Recording Mode (IMP_MODE = 0): OPA4376 -> Pre-Mux C0G AAF (1k / 4.7nF / 100pF) -> TMUX1134 -> ADS1299
+*      - Differential -3 dB cutoff (~16.7 kHz), passband flatness (0.1 - 1000 Hz), and 1.024 MHz attenuation
+*      - Common-mode cutoff (~1.25 MHz) keeping Ccm phase error negligible at 50/60 Hz
+*   2. Impedance Mode (IMP_MODE = 1): TMUX1134 switches Cdiff (4.7nF) & Ccm (100pF) physically OUT of the
+*      ADS1299 LOFF path, comparing apparent |Z(f)| error at 125 Hz, 1 kHz, 4 kHz against an unswitched AAF.
 
 * ============================================================================
-* CIRCUIT A: DIFFERENTIAL-MODE RESPONSE (1.0 V Differential Input: +0.5V / -0.5V)
-* Includes OPA4376 unity-gain buffer (GBW = 5.5 MHz, Rout = 0.5 Ohm)
-*        + TMUX1134PWR SPDT switch (Ron = 2.0 Ohm, Con = 12 pF)
-*        + Differential C0G AAF (Raa = 1.0 kOhm, Cdiff = 4.7 nF, Ccm = 100 pF)
-*        + ADS1299 Input Stage (Rin = 1 GOhm)
+* CIRCUIT A: RECORDING MODE DIFFERENTIAL RESPONSE (IMP_MODE = 0)
+* OPA4376 (GBW=5.5MHz, Rout=0.5R) -> Pre-Mux C0G AAF (Raa=1k, Cdiff=4.7nF, Ccm=100pF)
+*   -> TMUX1134PWR (SxA->D: Ron=2.0R, Con=12pF) -> ADS1299 (Cadc=15pF, Rin=1GOhm)
 * ============================================================================
 Vdiff_p src_dp 0 AC  0.5 0
 Vdiff_n src_dn 0 AC -0.5 0
 
-* OPA4376 single-pole 5.5 MHz buffer + Rout=0.5 Ohm + TMUX1134 Ron=2.0 Ohm
+* OPA4376 single-pole 5.5 MHz buffer + Rout=0.5 Ohm
 Ebuf_dp   b1_dp 0 src_dp 0 1.0
 Rp_bw_dp  b1_dp b2_dp 100
 Cp_bw_dp  b2_dp 0 289.4p
 Eout_dp   b3_dp 0 b2_dp 0 1.0
-Rout_dp   b3_dp mux_dp 0.5
-Rmux_dp   mux_dp sw_dp 2.0
-Cmux_dp   sw_dp 0 12p
+Rout_dp   b3_dp guard_dp 0.5
 
 Ebuf_dn   b1_dn 0 src_dn 0 1.0
 Rp_bw_dn  b1_dn b2_dn 100
 Cp_bw_dn  b2_dn 0 289.4p
 Eout_dn   b3_dn 0 b2_dn 0 1.0
-Rout_dn   b3_dn mux_dn 0.5
-Rmux_dn   mux_dn sw_dn 2.0
-Cmux_dn   sw_dn 0 12p
+Rout_dn   b3_dn guard_dn 0.5
 
-* Differential C0G Anti-Aliasing RC Network
-Raa_dp  sw_dp  adc_dp 1.0k
-Raa_dn  sw_dn  adc_dn 1.0k
-Cdiff   adc_dp adc_dn 4.7n
-Ccm_dp  adc_dp 0      100p
-Ccm_dn  adc_dn 0      100p
+* Pre-Mux Differential C0G Anti-Aliasing RC Network (on SxA path only)
+Raa_dp  guard_dp aaf_dp 1.0k
+Raa_dn  guard_dn aaf_dn 1.0k
+Cdiff   aaf_dp   aaf_dn 4.7n
+Ccm_dp  aaf_dp   0      100p
+Ccm_dn  aaf_dn   0      100p
+
+* TMUX1134PWR (SxA -> D) + ADS1299 Input Stage
+Rmux_dp aaf_dp adc_dp 2.0
+Rmux_dn aaf_dn adc_dn 2.0
+Cadc_dp adc_dp 0      27p
+Cadc_dn adc_dn 0      27p
 Radc_dp adc_dp 0      1G
 Radc_dn adc_dn 0      1G
 
@@ -47,19 +48,71 @@ Rref_n  src_dn ref_dn 1.0k
 Cref_d  ref_dp ref_dn 4.7n
 
 * ============================================================================
-* CIRCUIT B: COMMON-MODE RESPONSE (1.0 V Common-Mode Input on Both P & N)
+* CIRCUIT B: RECORDING MODE COMMON-MODE RESPONSE (IMP_MODE = 0)
 * ============================================================================
 Vcm_src src_cm 0 AC 1.0 0
 
-Rout_cmp src_cm sw_cmp 2.5
-Rout_cmn src_cm sw_cmn 2.5
-Raa_cmp  sw_cmp adc_cmp 1.0k
-Raa_cmn  sw_cmn adc_cmn 1.0k
-Cdiff_cm adc_cmp adc_cmn 4.7n
-Ccm_cmp  adc_cmp 0       100p
-Ccm_cmn  adc_cmn 0       100p
-Radc_cmp adc_cmp 0       1G
-Radc_cmn adc_cmn 0       1G
+Rout_cmp src_cm  guard_cmp 0.5
+Rout_cmn src_cm  guard_cmn 0.5
+Raa_cmp  guard_cmp aaf_cmp 1.0k
+Raa_cmn  guard_cmn aaf_cmn 1.0k
+Cdiff_cm aaf_cmp   aaf_cmn 4.7n
+Ccm_cmp  aaf_cmp   0       100p
+Ccm_cmn  aaf_cmn   0       100p
+Rmux_cmp aaf_cmp   adc_cmp 2.0
+Rmux_cmn aaf_cmn   adc_cmn 2.0
+Cadc_cmp adc_cmp   0       27p
+Cadc_cmn adc_cmn   0       27p
+Radc_cmp adc_cmp   0       1G
+Radc_cmn adc_cmn   0       1G
+
+* ============================================================================
+* CIRCUIT C: IMPEDANCE MODE (IMP_MODE = 1) AC LEAD-OFF SHUNTING COMPARISON
+* Differential 24 nA AC excitation across two DES electrodes (each 50 kOhm || 10 nF)
+* in series with Rprot = 56.2 kOhm (R_total_DC = 212.4 kOhm differential).
+*   - ref_imp: ideal unshunted electrode + Rprot load (true |Z_total(f)|)
+*   - new_imp: Pre-Mux switched-out AAF (TMUX1134 disconnects 4.7nF/100pF; ~30pF/pin parasitic)
+*   - old_imp: Post-Mux unswitched AAF (4.7nF diff + 100pF CM permanently shunting ADS1299 inputs)
+* ============================================================================
+
+* Ideal True Impedance Load (1 A AC test source -> V(z_true_p, z_true_n) = Z_true in Ohms)
+I_true      z_true_n z_true_p AC 1.0 0
+Rprot_tp    z_true_p et_p     56.2k
+Re_tp       et_p     0        50k
+Ce_tp       et_p     0        10n
+Rprot_tn    z_true_n et_n     56.2k
+Re_tn       et_n     0        50k
+Ce_tn       et_n     0        10n
+
+* Updated Pre-Mux Switched-Out AAF (IMP_MODE = 1: SxB closed, SxA/AAF disconnected)
+* Per-pin parasitic capacitance = 12pF (TMUX1134 Con) + 15pF (ADS1299) + 3pF (BAV199+OPA4376+PCB) = 30pF
+I_new       z_new_n  z_new_p  AC 1.0 0
+Cpar_np     z_new_p  0        30p
+Cpar_nn     z_new_n  0        30p
+Rmux_np     z_new_p  hiz_np   2.0
+Rmux_nn     z_new_n  hiz_nn   2.0
+Rprot_np    hiz_np   en_p     56.2k
+Re_np       en_p     0        50k
+Ce_np       en_p     0        10n
+Rprot_nn    hiz_nn   en_n     56.2k
+Re_nn       en_n     0        50k
+Ce_nn       en_n     0        10n
+
+* Legacy Post-Mux Unswitched AAF (4.7nF + 100pF permanently across ADS1299 inputs)
+I_old       z_old_n  z_old_p  AC 1.0 0
+Cdiff_old   z_old_p  z_old_n  4.7n
+Ccm_op      z_old_p  0        100p
+Ccm_on      z_old_n  0        100p
+Raa_op      z_old_p  mux_op   1.0k
+Raa_on      z_old_n  mux_on   1.0k
+Rmux_op     mux_op   hiz_op   2.0
+Rmux_on     mux_on   hiz_on   2.0
+Rprot_op    hiz_op   eo_p     56.2k
+Re_op       eo_p     0        50k
+Ce_op       eo_p     0        10n
+Rprot_on    hiz_on   eo_n     56.2k
+Re_on       eo_n     0        50k
+Ce_on       eo_n     0        10n
 
 .ac dec 100 0.01 10Meg
 
@@ -69,14 +122,27 @@ let h_diff_db = 20 * log10(abs(v(adc_dp) - v(adc_dn)))
 let h_ref_db  = 20 * log10(abs(v(ref_dp) - v(ref_dn)))
 let h_cm_db   = 20 * log10(abs(0.5 * (v(adc_cmp) + v(adc_cmn))))
 
-meas ac gain_0p1hz_db   FIND h_diff_db AT=0.1
-meas ac gain_50hz_db    FIND h_diff_db AT=50
-meas ac gain_500hz_db   FIND h_diff_db AT=500
-meas ac gain_1khz_db    FIND h_diff_db AT=1000
-meas ac fc_diff_ideal_hz WHEN h_ref_db=-3.0103
-meas ac fc_diff_full_hz  WHEN h_diff_db=-3.0103
+meas ac gain_0p1hz_db     FIND h_diff_db AT=0.1
+meas ac gain_50hz_db      FIND h_diff_db AT=50
+meas ac gain_500hz_db     FIND h_diff_db AT=500
+meas ac gain_1khz_db      FIND h_diff_db AT=1000
+meas ac fc_diff_ideal_hz  WHEN h_ref_db=-3.0103
+meas ac fc_diff_full_hz   WHEN h_diff_db=-3.0103
 meas ac atten_1p024mhz_db FIND h_diff_db AT=1.024Meg
-meas ac fc_cm_hz         WHEN h_cm_db=-3.0103
+meas ac fc_cm_hz          WHEN h_cm_db=-3.0103
+
+let z_true_mag = abs(v(z_true_p) - v(z_true_n))
+let z_new_mag  = abs(v(z_new_p)  - v(z_new_n))
+let z_old_mag  = abs(v(z_old_p)  - v(z_old_n))
+let err_new_pct = 100 * (z_new_mag - z_true_mag) / z_true_mag
+let err_old_pct = 100 * (z_old_mag - z_true_mag) / z_true_mag
+
+meas ac err_old_125hz_pct FIND err_old_pct AT=125
+meas ac err_old_1khz_pct  FIND err_old_pct AT=1000
+meas ac err_old_4khz_pct  FIND err_old_pct AT=4000
+meas ac err_new_125hz_pct FIND err_new_pct AT=125
+meas ac err_new_1khz_pct  FIND err_new_pct AT=1000
+meas ac err_new_4khz_pct  FIND err_new_pct AT=4000
 quit
 .endc
 .end
