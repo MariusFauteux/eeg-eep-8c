@@ -16,15 +16,15 @@ Evaluating **PEDOT:PSS/Ag electrodes with a Choline Chloride–Glycerol (ChCl:Gl
 | :--- | :--- | :--- |
 | **Core ADC** | TI `ADS1299IPAG` (8-ch, 24-bit synchronous $\Delta\Sigma$, bipolar $\pm 2.50\text{ V}$ analog rails, external $2.048\text{ MHz}$ $\pm 25\text{ ppm}$ clock) | Programmable gain $G \in \{1,2,4,6,8,12,24\}$; up to $\pm 1.125\text{ V}$ DC offset headroom at $G=4$ |
 | **Electrode Input (v1.0)** | Standard **$2.54\text{ mm}$ pitch unshielded pin headers** (`2x10` West-edge header for `1P–8N`, `REF`, `BIAS`, `2x AGND`) | Directly accepts $2.54\text{ mm}$ Dupont-to-$1.5\text{ mm}$ DIN touch-proof leads (commercial cups) and $2.54\text{ mm}$ clip/snap leads (DES prototypes) |
-| **Impedance-Mismatch Input** | Switchable per-pin `OPA4376`/`OPA2376` unity-gain CMOS buffers + **On-PCB Active Guard Rings** | Board $Z_{\text{in}}(50\text{ Hz}) > 1.0\text{ G}\Omega$; isolates electrodes from anti-aliasing RC loading; $< 1.1\ \mu\text{V}_{\text{pp}}$ noise ($0.5\text{–}70\text{ Hz}$) |
-| **Channel Architecture** | $8\times$ True Differential (`IN1P/N`–`IN8P/N`) + `REF` (`SRB1`) + Active `BIAS` (DRL) | Supports Common-Reference (`SRB1`), True Bipolar, and Split-Reference (DES-ref vs. $\text{Ag/AgCl}$-ref) montages |
+| **Impedance-Mismatch Input** | Switchable per-pin `OPA4376`/`OPA2376` unity-gain CMOS buffers + **On-PCB Active Guard Rings** + **IEC 60601-1 `56.2 kΩ` / `100 kΩ` input limiters** | Board $Z_{\text{in}}(50\text{ Hz}) > 1.0\text{ G}\Omega$; isolates electrodes from AAF loading; `< 45 µA` single-fault patient current @ `2.5 V` (`< 50 µA` SFC); $0.36\ \mu\text{V}_{\text{rms}}$ diff input-resistor thermal noise (`70 Hz`) |
+| **Channel Architecture** | $8\times$ True Differential (`IN1P/N`–`IN8P/N`) + `REF` (`SRB1`) + Active `BIAS` (DRL, `110 kΩ` total + `4.7 nF` `C0G` `33.9 Hz` pole) | Supports Common-Reference (`SRB1`), True Bipolar, and Split-Reference (DES-ref vs. $\text{Ag/AgCl}$-ref) montages; `> 71°` DRL phase margin across DES corners |
 | **Variable Sampling Rate** | Hardware-selectable `250`, `500`, `1k`, `2k`, `4k`, `8k`, `16k SPS` | `250–2k SPS` over BLE 5 (2M PHY); full `250–16k SPS` over Isolated USB-C & microSD |
-| **Impedance Measurement** | `TMUX1134` ultra-low-leakage ($3\text{ pA}$) buffer bypass + ADS1299 `LOFF` current engine | **9-frequency spot EIS**: DC, $7.8, 31.2, 62.5, 125, 250, 500, 1000, 2000, 4000\text{ Hz}$ |
+| **Impedance Measurement** | `TMUX1134` ultra-low-leakage ($3\text{ pA}$) buffer **& AAF bypass** + ADS1299 `LOFF` current engine (RC-dummy calibrated) | **RC-calibrated 9-frequency AC lead-off impedance** $|Z_{\text{LOFF}}(f)|$: DC, $7.8, 31.2, 62.5, 125, 250, 500, 1000, 2000, 4000\text{ Hz}$ (`4.7 nF` AAF switched out in `IMP_MODE = 1`) |
 | **Selected MCU & Radio** | **Nordic `nRF52840`** (`Raytac MDBT50Q-1MV2` module) + `8 MB` QSPI Flash (`W25Q64JV`) | $< 6\text{ mA}$ peak BLE TX current ($50\times$ quieter than ESP32 RF bursts); native USB 2.0 & hardware `PPI->SPIM` DMA |
 | **USB-C & Battery Power** | Galvanically isolated USB-C (`ISOUSB111` + `R05P205S`, $5\text{ kV}_{\text{rms}}$) + `BQ24074` power-path charger + `1500 mAh` LiPo | Safe human recording while charging/streaming from a mains laptop OR external USB-C power bank; zero $50/60\text{ Hz}$ USB ground loops |
 | **Zero-Drain Power Switch** | High-side mechanical slide switch `SW_PWR` on `BQ24074` `OUT` | $0\text{ mA}$ system draw when `OFF` ($< 5\ \mu\text{A}$ cell sleep); battery still charges via USB-C while `OFF` |
 | **Local Storage** | Push-push microSD (`32 MHz` DMA SPI) with dedicated isolated $3.3\text{ V}$ LDO | Zero rail-droop artifacts during SD flash page erases; `BDF+` / lossless binary logging |
-| **Visual & Physical Triggers** | Fast `SFH 203 P` PIN photodiode + TIA/comparator probe + debounced tactile button + external TTL input | Sub-ms optical latency; hardware-latched directly into `ADS1299_GPIO[1:2]` status word ($0$-sample skew) |
+| **Visual & Physical Triggers** | Fast `SFH 203 P` PIN photodiode + TIA/comparator probe + debounced tactile button **OR'd (`SN74LVC1G32`)** with external TTL input | Sub-ms optical latency; hardware-latched directly into `ADS1299_GPIO[1:2]` status word ($0$-sample skew for both button & external stimulus TTL) |
 | **Flashing / Programming** | USB-C UF2 / `MCUboot` DFU, Wireless BLE OTA DFU, and 10-pin SWD debug header | Field-upgradable wirelessly via smartphone/PC or single-cable USB-C |
 | **EDA & Manufacturing** | **KiCad 10 (`10.0.8`) + KiCad IPC MCP Server**, $80 \times 120\text{ mm}$ 4-layer single-sided-SMT PCB designed to **PCBWay standard DFM/PCBA rules** | `0.15 mm` (`6 mil`) min track/space, `0.30/0.60 mm` standard vias (zero fab surcharges), single-side Top SMT assembly |
 
@@ -35,13 +35,13 @@ Evaluating **PEDOT:PSS/Ag electrodes with a Choline Chloride–Glycerol (ChCl:Gl
 ```mermaid
 flowchart LR
     subgraph Z1["Zone 1: Analog Front-End (±2.5V, Unshielded 2.54mm Input)"]
-        ELEC["2x10 2.54mm Header: 8x P/N + REF + BIAS"] --> PROT["4.99 kOhm 0.1% + BAV199 ±2.5V Clamp"]
+        ELEC["2x10 2.54mm Header: 8x P/N + REF + BIAS"] --> PROT["56.2k/100k 0.1% IEC 60601-1 + BAV199 + SLVU2.8.TCT"]
         PROT --> BUF["4x OPA4376 + 1/2 OPA2376 Buffers + PCB Guard Rings"]
-        BUF --> MUX["5x TMUX1134 SPDT Switches (Rec vs Imp Mode)"]
-        PROT -. "Direct LOFF Path (Imp Mode)" .-> MUX
-        MUX --> AAF["Diff C0G Anti-Aliasing RC (fc = 16.9 kHz)"]
-        AAF --> ADC["TI ADS1299 8-Ch 24-Bit AFE"]
-        ADC --> DRL["Active BIAS Loop (106 Hz Pole) -> BIAS Pin"]
+        BUF --> AAF["Pre-Mux Diff C0G AAF (1k / 4.7nF / 100pF, fc = 16.7 kHz)"]
+        AAF --> MUX["5x TMUX1134 SPDT Switches (Rec vs Imp Mode)"]
+        PROT -. "Direct LOFF Path (4.7nF Switched Out in Imp Mode)" .-> MUX
+        MUX --> ADC["TI ADS1299 8-Ch 24-Bit AFE"]
+        ADC --> DRL["Active BIAS Loop (33.9 Hz Pole, 110k Total) -> BIAS Pin"]
     end
 
     subgraph Z2["Zone 2: Clock, Star-GND & Analog Power"]
@@ -53,7 +53,7 @@ flowchart LR
 
     subgraph Z3["Zone 3: Digital, Storage, Triggers & RF (+3.3V)"]
         OPT["PIN Photodiode + 1/2 OPA2376 TIA + MCP4018 Comp"] -->|"GPIO1"| ADC
-        BTN["Tactile Button + Ext TTL + Schmitt"] -->|"GPIO2"| ADC
+        BTN["Tactile Button + Ext TTL -> Schmitt + SN74LVC1G32 OR"] -->|"GPIO2"| ADC
         OPT --> MCU["Nordic nRF52840 (MDBT50Q-1MV2) + 8MB QSPI"]
         BTN --> MCU
         ADC <-->|"SPI + DRDY (33 Ohm Damped)"| MCU
@@ -79,43 +79,50 @@ flowchart LR
 
 ---
 
-## 3. Analog Front-End (AFE): Unshielded $2.54\text{ mm}$ Inputs with High-$Z$ Buffering & EIS
+## 3. Analog Front-End (AFE): Unshielded $2.54\text{ mm}$ Inputs, IEC 60601-1 Safety & Calibrated AC Lead-Off Impedance
 
 ### 3.1 Handling Impedance Mismatch ($\Delta Z_e$) with Unshielded Electrode Leads
 With **unshielded electrode leads on a $2.54\text{ mm}$ header** in v1.0, two physical mechanisms govern $50/60\text{ Hz}$ interference under electrode impedance mismatch ($\Delta Z_e$ between PEDOT:PSS/DES and wet $\text{Ag/AgCl}$):
 
 1. **Amplifier Input Loading (Potential-Divider Effect)**:
    $$\text{CMRR}_{\Delta Z}(f) = 20 \log_{10}\left(\frac{|Z_{\text{in,cm}}(f)|}{|\Delta Z_e(f)|}\right)$$
-   - If electrodes feed a passive RC filter directly (`ADS1299` without buffers), common-mode filter capacitors ($C_{\text{cm}} \sim 1\text{–}4.7\text{ nF}$) lower $|Z_{\text{in,cm}}(50\text{ Hz})|$ to $\sim 0.7\text{–}3\text{ M}\Omega$, degrading $\text{CMRR}_{\Delta Z}$ to **$30\text{–}36\text{ dB}$** when $\Delta Z_e = 45\text{ k}\Omega$.
-   - By placing **`OPA4376` / `OPA2376` unity-gain CMOS buffers** ($I_B = 0.2\text{ pA}$, $R_{\text{in}} > 1\text{ T}\Omega$, $C_{\text{in}} \approx 3\text{ pF}$) right behind the protection resistor and surrounding each high-$Z$ PCB node with an **on-PCB active copper guard ring** tied directly to the buffer output ($0$ extra parts), PCB pad-to-ground capacitance and surface leakage are bootstrapped out:
+   - If electrodes feed a passive RC filter directly (`ADS1299` without buffers), common-mode filter capacitors ($C_{\text{cm}} \sim 1\text{–}4.7\text{ nF}$) lower $|Z_{\text{in,cm}}(50\text{ Hz})|$ to $\sim 0.7\text{–}3\text{ M}\Omega$, degrading $\text{CMRR}_{\Delta Z}$ to **$30\text{–}37\text{ dB}$** when $\Delta Z_e = 45\text{ k}\Omega$.
+   - By placing **`OPA4376` / `OPA2376` unity-gain CMOS buffers** ($I_B = 0.2\text{ pA}$, $R_{\text{in}} > 1\text{ T}\Omega$, $C_{\text{in}} \approx 3\text{ pF}$) right behind the IEC 60601-1 input resistor and surrounding each high-$Z$ PCB node with an **on-PCB active copper guard ring** tied directly to the buffer output ($0$ extra parts), PCB pad-to-ground capacitance and surface leakage are bootstrapped out:
      $$|Z_{\text{in,board}}(50\text{ Hz})| \approx \frac{1}{2\pi \cdot 50\text{ Hz} \cdot 3\text{ pF}} \approx 1.06\text{ G}\Omega$$
-     Even with $\Delta Z_e = 50\text{ k}\Omega$, the board input stage preserves **$> 86\text{ dB}$** rejection *before* the Active Bias (DRL) loop and **$> 105\text{ dB}$** *with* Active Bias—while adding $< 0.08\ \mu\text{V}_{\text{rms}}$ thermal noise.
-   - *Bonus of unshielded leads during AC Impedance sweeps*: Unlike unguarded coaxial cables ($100\text{–}150\text{ pF/m}$), unshielded $2.54\text{ mm}$ ribbon/twisted leads have very low stray capacitance ($\sim 10\text{–}20\text{ pF/m}$), so $7.8\text{ Hz–}4\text{ kHz}$ impedance sweeps remain accurate without needing external shield drivers!
+     Even with $\Delta Z_e = 45\text{ k}\Omega$ and $R_{\text{prot}} = 56.2\text{ k}\Omega$, the board input stage preserves **$87.56\text{ dB}$** rejection *before* the Active Bias (DRL) loop and **$120.7\text{ dB}$** *with* Active Bias—while the `56.2 kΩ` input resistors add only $0.255\ \mu\text{V}_{\text{rms}}$ single-ended ($0.361\ \mu\text{V}_{\text{rms}}$ differential) thermal noise over $70\text{ Hz}$.
+   - *Bonus of unshielded leads during AC Impedance sweeps*: Unlike unguarded coaxial cables ($100\text{–}150\text{ pF/m}$), unshielded $2.54\text{ mm}$ ribbon/twisted leads have very low stray capacitance ($\sim 10\text{–}20\text{ pF/m}$), so $7.8\text{ Hz–}4\text{ kHz}$ lead-off sweeps remain unaffected by cable shunting without needing external shield drivers.
 2. **Capacitive & Inductive Pickup on Unshielded Wires (Practical Lab Tip)**:
    - Because the leads themselves are unshielded, gently **twisting each channel's `P`/`N` wires together** (bipolar montage) or **twisting/braiding the `CH1–8` leads along with the `REF` and `BIAS` leads** (referential montage) equalizes ambient $E$-field coupling across leads and collapses magnetic loop area so the `ADS1299` + Active `BIAS` loop rejects mains pickup cleanly.
 
 > [!IMPORTANT]
-> **Switchable Buffer Bypass (`TMUX1134`) for `ADS1299` Impedance Measurement**
-> Because `ADS1299` injects its `LOFF` excitation current out of `INxP`/`INxN`, five quad **`TMUX1134` SPDT switches** ($\pm 2.5\text{ V}$ dual rails, $0\text{ V}$ logic `GND`, $3\text{ pA}$ leakage, $2\ \Omega$ $R_{\text{on}}$) select globally via MCU pin `IMP_MODE`:
-> - **Recording Mode (`IMP_MODE = 0`)**: Routes low-impedance `OPA4376` output (`SxA`) through the anti-aliasing filter to `ADS1299` ($> 1\text{ G}\Omega$ input impedance; RC tolerances have zero impact on CMRR).
-> - **Impedance Mode (`IMP_MODE = 1`)**: Routes `ADS1299` around the buffer (`SxB`) to the $4.99\text{ k}\Omega$ protection node so programmable AC/DC `LOFF` current flows directly into the electrodes.
+> **Pre-Mux Switched-Out Anti-Aliasing Filter (`TMUX1134`) for Accurate AC Lead-Off Impedance**
+> Because `ADS1299` injects its `LOFF` excitation current directly out of `INxP`/`INxN`, placing a $4.7\text{ nF}$ differential filter capacitor *after* the bypass mux ($X_C \approx 270\text{ k}\Omega$ at `125 Hz`, $34\text{ k}\Omega$ at `1 kHz`, $8.5\text{ k}\Omega$ at `4 kHz`) would shunt up to **`92.7%`** of the excitation current away from `15–80 kΩ` electrodes. Instead, the `C0G` anti-aliasing network (`R_aa = 1.0 kΩ`, `C_diff = 4.7 nF`, `C_cm = 100 pF`) sits **before** the five quad **`TMUX1134PWR` SPDT switches** (`±2.5 V`, `3 pA` leakage, `2 Ω` `R_on`) exclusively on the `SxA` recording branch:
+> - **Recording Mode (`IMP_MODE = 0`, `SxA -> D`)**: Routes low-impedance `OPA4376` buffer output through the `16.70 kHz` differential `C0G` AAF (`-35.90 dB` @ `1.024 MHz`) to `ADS1299` (`> 1 GΩ` input impedance; RC tolerances have zero impact on CMRR).
+> - **Impedance Mode (`IMP_MODE = 1`, `SxB -> D`)**: Physically disconnects both the buffer **and** the `4.7 nF`/`100 pF` AAF capacitors, connecting `ADS1299` straight to the `56.2 kΩ` protection node (`~30 pF/pin` parasitic only $\rightarrow$ `4 kHz` capacitive shunting error drops from **`-92.7%` to `-0.38%`**).
 
-### 3.2 Per-Channel Signal Chain & Smart Op-Amp Consolidation
+### 3.2 Per-Channel Signal Chain, IEC 60601-1 Patient Current Protection & Smart Op-Amp Consolidation
 1. **Unshielded $2.54\text{ mm}$ Input Header (`J_ELEC`)**: Standard `2x10` $2.54\text{ mm}$ vertical/right-angle pin header on the West $80\text{ mm}$ edge:
    - Row A (Odd pins `1..19`): `CH1P`–`CH8P`, `REF`, `AGND`
    - Row B (Even pins `2..20`): `CH1N`–`CH8N`, `BIAS`, `AGND`
-   - Adjacent `P`/`N` pin pairing lets $2\text{ pin}$ $2.54\text{ mm}$ housings plug directly into any differential channel!
-2. **Protection & Bipolar ESD Clamp**: $R_{\text{prot}} = 4.99\text{ k}\Omega$ ($0.1\%$ thin-film `0805` — subtracted automatically in firmware during impedance calculation) + `BAV199` ultra-low-leakage ($< 5\text{ pA}$) dual series diodes clamped between `AVDD (+2.5V)` and `AVSS (-2.5V)` with rail TVS absorbers (`SMAJ5.0A`).
+   - Adjacent `P`/`N` pin pairing lets $2\text{ pin}$ $2.54\text{ mm}$ housings plug directly into any differential channel.
+2. **IEC 60601-1 Current Limiting, ESD Clamps & `±2.5 V` Rail Protection**:
+   - **Input Channels (`R101–R117`, `CH1P/N`–`CH8P/N`, `REF`)**: **`56.2 kΩ` `0.1%`** thin-film `0805` (Panasonic `ERA-6AEB5622V`). Under a single-fault op-amp or ESD diode short to either `±2.50 V` supply rail, worst-case patient auxiliary current is $2.50\text{ V} / 56.2\text{ k}\Omega = 44.5\ \mu\text{A}$ ($45.4\ \mu\text{A}$ at `+2%` rail tolerance)—maintaining `~10%` safety headroom below the **IEC 60601-1 $50\ \mu\text{A}$ DC single-fault limit** (normal-condition DC current is `< 1 nA` via `0.2 pA` CMOS buffers, vs. $10\ \mu\text{A}$ NC limit). The known `0.1%` resistance (`112.4 kΩ` differential pair) is subtracted directly in firmware during impedance extraction.
+   - **Active `BIAS` / DRL Path (`R118` + `R202`)**: **`100 kΩ` `0.1%`** thin-film `0805` (`R118`, Panasonic `ERA-6AEB104V`) placed at `J1` *before* `D18` (`BAV199`) in series with `R202 = 10 kΩ` (`0603 0.1%`) at `ADS1299 BIASOUT` (`110 kΩ` total). Worst-case fault current is **$22.7\ \mu\text{A}$** if `BIASOUT` saturates to `±2.50 V`, **$25.0\ \mu\text{A}$** even if `D18` shorts directly to a supply rail, and $45.5\ \mu\text{A} < 50\ \mu\text{A}$ even across the full `5.0 V` rail-to-rail span.
+   - **Per-Pin Clamps (`D1–D18`) & `±2.5 V` Rail Clamps (`D19–D20`)**: `BAV199` ultra-low-leakage (`< 5 pA`) dual series diodes clamp each input to `+2.5V`/`-2.5V`. Because a `5 V` TVS (`SMAJ5.0A`, `V_BR = 6.4 V`, `V_C = 9.2 V`) cannot protect the `ADS1299` `5.5 V` absolute maximum `AVDD–AVSS` rating, `D19` and `D20` use **Semtech `SLVU2.8.TCT`** (`SOT-23`) low-voltage EPD snapback TVS diodes (`V_RWM = 2.8 V`, `I_R < 1 µA` [`0.01 µA` typ] at `2.8 V`, `V_BR = 3.0 V` min, `V_SB = 2.8 V` min > `2.50 V` guaranteeing zero latch-up, `V_C <= 3.9 V @ 1 A` and `~3.0 V` at `~160 mA` ESD surges). Polarity is explicitly oriented with Pin `3` (`K`) at higher potential and tied Pins `1 & 2` (`A1/A2`) at lower potential: `D19` (`+2.5V`: Pin `3 -> +2.5V`, Pins `1&2 -> AGND`) and `D20` (`-2.5V`: Pin `3 -> AGND`, Pins `1&2 -> -2.5V`).
 3. **Consolidated Buffer Stage (18 Op-Amps Total, Zero Wasted Packages)**:
    - **`4x OPA4376AIPWR` (`U2–U5`, 16 op-amps)**: Buffer `CH1P–CH8P` and `CH1N–CH8N`, driving local PCB guard rings on `L1`/`L2` cutout edges.
-   - **`1x OPA2376AIDR` (`U6`, 2 op-amps)**: `U6A` buffers `REF` (`SRB1`); `U6B` serves as the low-noise Transimpedance Amplifier for the Optical Trigger photodiode—eliminating a separate TIA IC!
-4. **Mode Switch & Differential Anti-Aliasing Filter**: `5x TMUX1134PWR` (`17` switches used for `CH1–8 P/N` + `REF`; `3` spare switches) $\rightarrow$ $R_{\text{aa}} = 1.0\text{ k}\Omega$ ($0.1\%$), $C_{\text{diff}} = 4.7\text{ nF}$ (`C0G` `0603` across `INxP`–`INxN`, $f_{c,\text{diff}} = 16.9\text{ kHz}$), $C_{\text{cm}} = 100\text{ pF}$ (`C0G` to `AGND`).
+   - **`1x OPA2376AIDR` (`U6`, 2 op-amps)**: `U6A` buffers `REF` (`SRB1`); `U6B` serves as the low-noise Transimpedance Amplifier for the Optical Trigger photodiode—eliminating a separate TIA IC.
+4. **Pre-Mux Differential Anti-Aliasing Filter & Mode Switch**: `GUARD_*` $\rightarrow$ $R_{\text{aa}} = 1.0\text{ k}\Omega$ (`0.1%`), $C_{\text{diff}} = 4.7\text{ nF}$ (`C0G` `0603`, $f_{c,\text{diff}} = 16.70\text{ kHz}$), $C_{\text{cm}} = 100\text{ pF}$ (`C0G` to `AGND`) $\rightarrow$ `5x TMUX1134PWR` (`SxA` = `AAF_*`, `SxB` = `*_HI_Z`, `D` = `ADS1299 INxP/N` / `SRB1`; `17` switches used, `3` spare switches tied to `AGND`).
 5. **Active `BIAS` (DRL) & `REF` (`SRB1`)**:
    - `REF` feeds `ADS1299` `SRB1` (software-switchable via `MISC1.SRB1` between common-reference montage and 8 independent differential/split-reference pairs).
-   - `BIAS` uses the internal `ADS1299` BIAS op-amp centered at `0.0 V` (`AGND`) with $R_{\text{fb}} = 1\text{ M}\Omega \parallel C_{\text{fb}} = 1.5\text{ nF}$ (`C0G`, $106\text{ Hz}$ pole for high-capacitance PEDOT:PSS stability) and $10\text{ k}\Omega$ series current-limiting resistor.
+   - `BIAS` uses the internal `ADS1299` BIAS op-amp centered at `0.0 V` (`AGND`) with $R_{\text{fb}} = 1\text{ M}\Omega \parallel C_{\text{fb}} = 4.7\text{ nF}$ (`C0G`, **`33.9 Hz` pole**, reusing the `GCM1885C1H472JA16D` AAF capacitor) and `110 kΩ` total series resistance (`R202 = 10 kΩ` + `R118 = 100 kΩ`), guaranteeing **`71.3°–71.8°` phase margin** across `15–80 kΩ` / `10–100 nF` DES electrode corners while maintaining `33.1 dB` active `50 Hz` DRL suppression (`120.7 dB` combined system CMRR).
 
-### 3.3 9-Frequency In-Situ Impedance Characterization ($7.8\text{ Hz}$ – $4\text{ kHz}$)
-Stepping `ADS1299` `FLEAD_OFF` and data rate `DR` (`250 SPS` $\rightarrow$ `16 kSPS`) with `IMP_MODE = 1` gives an automated **5-second, 9-frequency EIS spot sweep** across **DC, $7.8, 31.2, 62.5, 125, 250, 500, 1000, 2000,\text{ and }4000\text{ Hz}$** ($f_{\text{AC}} = f_{\text{DR}}/4$) via on-MCU Goertzel IQ demodulation, plus optional out-of-band ($125\text{ Hz}$ at `500 SPS`) continuous impedance tracking.
+### 3.3 RC-Dummy-Calibrated Multi-Frequency AC Lead-Off Impedance ($7.8\text{ Hz}$ – $4\text{ kHz}$)
+Stepping `ADS1299` `FLEAD_OFF` and data rate `DR` (`250 SPS` $\rightarrow$ `16 kSPS`) with `IMP_MODE = 1` (AAF capacitors physically disconnected) provides an automated **5-second, 9-frequency AC lead-off impedance sweep** across **DC, $7.8, 31.2, 62.5, 125, 250, 500, 1000, 2000,\text{ and }4000\text{ Hz}$** ($f_{\text{AC}} = f_{\text{DR}}/4$) via on-MCU Goertzel demodulation, plus optional out-of-band ($125\text{ Hz}$ at `500 SPS`) continuous tracking.
+
+> [!NOTE]
+> **Measurement Scope & Calibration Caveat (AC Lead-Off $|Z_{\text{LOFF}}(f)|$ vs. True Single-Sine EIS)**
+> The `ADS1299` `FLEAD_OFF = 11` (`f_DR/4`) excitation is a **square wave**, not a pure sinusoid, and the internal `LOFF` current source carries a **$\pm 20\%$ factory tolerance**. Because the square wave's 3rd harmonic at $3 f_{\text{DR}}/4$ aliases directly onto the fundamental bin ($|f_{\text{DR}} - 3 f_{\text{DR}}/4| = f_{\text{DR}}/4$), raw uncalibrated readings are not pure single-frequency EIS. Fortunately, the `ADS1299` internal $\text{sinc}^3$ digital filter attenuates $3 f_{\text{DR}}/4$ by **`-28.62 dB`** relative to $f_{\text{DR}}/4$ (`H(f_DR/4) = 0.7298`, `H(3 f_DR/4) = 0.02703`), limiting unweighted 3rd-harmonic fold-back to **`1.23%`** (`~0.64%–1.06%` magnitude error and `< 0.3°` phase perturbation on a `50 kΩ || 10 nF` RC electrode load). All reported curves MUST therefore be framed as **RC-dummy-calibrated AC lead-off impedance $|Z_{\text{LOFF}}(f)|$** calibrated against precision `0.1%` / `C0G` known RC dummy phantoms (which simultaneously removes the `±20%` `LOFF` current-source tolerance, `2 × 56.2 kΩ` protection resistance, and residual `~30 pF/pin` switch/ADC parasitic), rather than uncalibrated potentiostat EIS.
 
 ---
 
@@ -134,7 +141,7 @@ Stepping `ADS1299` `FLEAD_OFF` and data rate `DR` (`250 SPS` $\rightarrow$ `16 k
 | **500 SPS** | $128\text{ kbps}$ ($16\text{ kB/s}$) | Yes (24-bit) | Yes | Yes | Standard ERP, VEP, SSVEP, and $125\text{ Hz}$ live impedance |
 | **1,000 SPS** | $256\text{ kbps}$ ($32\text{ kB/s}$) | Yes (24-bit) | Yes | Yes | Sub-ms optical trigger timing, EMG/gamma separation |
 | **2,000 SPS** | $512\text{ kbps}$ ($64\text{ kB/s}$) | Yes (2M PHY) | Yes | Yes | Fast transient response & $500\text{ Hz}$ AC impedance |
-| **4k / 8k / 16k SPS** | $1.0\text{–}4.1\text{ Mbps}$ | Decimated preview | **Yes** (packed 28B) | **Yes** (`32 kB` ping-pong DMA) | Bench step-response, $1\text{–}4\text{ kHz}$ EIS spectroscopy |
+| **4k / 8k / 16k SPS** | $1.0\text{–}4.1\text{ Mbps}$ | Decimated preview | **Yes** (packed 28B) | **Yes** (`32 kB` ping-pong DMA) | Bench step-response, $1\text{–}4\text{ kHz}$ calibrated AC lead-off sweeps |
 
 ---
 
@@ -146,7 +153,7 @@ Stepping `ADS1299` `FLEAD_OFF` and data rate `DR` (`250 SPS` $\rightarrow$ `16 k
    - TI `BQ24074RGTR` Dynamic Power-Path charger ($I_{\text{chg}} = 350\text{ mA}$) + `1,500 mAh` `1S` LiPo (`JST-PH` + `10k` NTC) + `MAX17048` `I2C` fuel gauge.
    - Mechanical slide switch **`SW_PWR`** sits on `BQ24074 OUT` $\rightarrow$ `VSYS`: switching `OFF` physically disconnects all system regulators ($0.0\text{ mA}$ load; $< 0.3\%$ battery self-drain/month) while **still allowing USB-C battery charging when switched `OFF`**.
 4. **Low-Noise Regulators**:
-   - **Analog `±2.50 V` (`AVDD` / `AVSS`)**: TI `LM27762DSSR` ($2\text{ MHz}$ inductorless charge pump + dual integrated positive/negative low-noise LDOs, $\sim 22\text{–}26\ \mu\text{V}_{\text{rms}}$) + ferrite-pi filters.
+   - **Analog `±2.50 V` (`AVDD` / `AVSS`)**: TI `LM27762DSSR` ($2\text{ MHz}$ inductorless charge pump + dual integrated positive/negative low-noise LDOs, $\sim 22\text{–}26\ \mu\text{V}_{\text{rms}}$) + ferrite-pi filters + `SLVU2.8.TCT` EPD snapback rail clamps (`V_BR = 3.0 V`).
    - **Digital `+3.3 V` & Isolated SD `+3.3 V_SD`**: TI `TPS63802` buck-boost + dedicated TI `TLV75533P` LDO for the microSD slot.
 
 ---
@@ -155,7 +162,7 @@ Stepping `ADS1299` `FLEAD_OFF` and data rate `DR` (`250 SPS` $\rightarrow$ `16 k
 
 ### 6.1 Hardware-Locked Triggers & Static DC Status LEDs
 * **Visual Trigger**: $3.5\text{ mm}$ TRS jack for an external monitor-clip **`SFH 203 P` PIN Photodiode** (plus selectable on-board `VBPW34S`) $\rightarrow$ `U6B` (`OPA2376`) TIA $\rightarrow$ MCU ADC (live threshold calibration) + `TLV3201` comparator with `MCP4018` `I2C` digital threshold pot $\rightarrow$ latched into `ADS1299_GPIO1`.
-* **Physical Trigger**: Silent tactile button (`Omron B3F-1000`) + parallel $2.54\text{ mm}$/`3.5 mm` external TTL trigger $\rightarrow$ `SN74LVC2G17` Schmitt debounce $\rightarrow$ latched into `ADS1299_GPIO2` (`ADS1299_GPIO3` logs `IMP_MODE`).
+* **Physical & External TTL Trigger**: Silent tactile button (`Omron B3F-1000`) + $2.54\text{ mm}$/`3.5 mm` external TTL trigger $\rightarrow$ `U23` (`SN74LVC2G17`) dual Schmitt debounce (routed separately to MCU `P0.08`/`P0.07` for source identification) $\rightarrow$ hardware-combined via **`U25` (`SN74LVC1G32DBVR` 2-input OR gate)** $\rightarrow$ zero-skew latch into **`ADS1299_GPIO2`** (`ADS1299_GPIO3` logs `IMP_MODE`).
 * **Status LEDs**: Discrete `1.5 mA` static DC SMD `0603` LEDs (`CHG`, `PGOOD`, `BLE`, `SD_REC`, `TRIG`, `WARN`)—zero PWM switching noise, with `"Stealth Mode"` software shutoff.
 
 ### 6.2 $80 \times 120\text{ mm}$ Single-Sided-SMT Floorplan
@@ -166,11 +173,11 @@ All SMT components are placed exclusively on **`L1 (Top)`** (leaving `L4 (Bottom
 | [FID1]          |  PCB Guard     |         |  [2x10 GPIO/I2C]  [SWD]  [MDBT50Q   |
 | [2x10 2.54mm    |  Rings +       | LM27762 |                           nRF52840  |
 |  Unshielded     |  4x OPA4376 +  | ±2.50V  |  [microSD + LDO]          BLE Ant]  |
-|  Input Header   |  1x OPA2376    |         |                                     |
-|  1P-8N,REF,BIAS]|                | 2.048M  |  [JST-PH LiPo + MAX17048]           |  80 mm
+|  Input Header   |  1x OPA2376    | SLVU2.8 |                                     |
+|  1P-8N,REF,BIAS]|  Pre-Mux AAF   | 2.048M  |  [JST-PH LiPo + MAX17048]           |  80 mm
 |                 |  5x TMUX1134   | XO      |                        || 6mm Slot  |
-|  BAV199 + 4.99k |  Imp Bypass    |   *     |  [BQ24074] [TPS63802]  || ISOUSB111 |
-|  0805 Thin-Film |  C0G Diff AAF  |  Star   |                        || R05P205S  |
+|  BAV199 + 56.2k |  Imp/AAF Bypass|   *     |  [BQ24074] [TPS63802]  || ISOUSB111 |
+|  & 100k 0805 TF |                |  Star   |                        || R05P205S  |
 | [FID2]          |  [ADS1299IPAG] |  GND    |  [Opt][Trig][LEDs][SW_PWR][USBC][F3]|
 +----------------------------------------------------------------------------------+  y = 0 mm
 x = 0 mm                    x = 52 mm   x = 70 mm                         x = 120 mm
@@ -188,7 +195,7 @@ To guarantee **zero fine-line, micro-drill, or special-process surcharges** and 
 | **Standard Via Size** | `0.20 mm` drill (`< 0.30 mm` extra fee!) | **`0.30 mm` drill / `0.60 mm` pad (`0.15 mm` / `6 mil` annular ring)** | Hits PCBWay's exact `≥ 0.30 mm` zero-surcharge CNC drill threshold and `≥ 0.15 mm` annular ring limit; all vias tented, no via-in-pad |
 | **Hole-to-Hole / Via-to-Track** | `0.25 mm` / `0.15 mm` | **`0.30 mm` drill-to-drill, `0.20 mm` via-to-track** | Prevents inner-layer CAF and drill wander |
 | **Edge & Slot Clearance** | `0.30 mm` (`12 mil`) | **`0.40 mm` copper-to-edge; `6.0 mm` wide routed USB isolation slot** | PCBWay min routed internal slot is `0.80 mm`; `6.0 mm` gives reinforced $> 5\text{ kV}_{\text{rms}}$ creepage |
-| **Passive Package Floor** | `0201` PCBA capable | **`0603` standard passives (`0805` for `0.1%` input $R_{\text{prot}}$ & bulk caps)** | Zero tombstoning risk, easy hand rework/probing during lab characterization |
+| **Passive Package Floor** | `0201` PCBA capable | **`0603` standard passives (`0805` for `0.1%` IEC 60601-1 input $R_{\text{prot}}$ & bulk caps)** | Zero tombstoning risk, easy hand rework/probing during lab characterization |
 | **PCBA Fiducials** | $3\times$ `1.0 mm` bare Cu, `≥ 2R` mask open | **$3\times$ `1.0 mm` ENIG circles (`3.0 mm` mask/Cu keep-out), $\ge 5\text{ mm}$ from edge** | Asymmetric L-pattern (`FID1–FID3`) for automated SPI & AOI machine vision |
 | **Conveyor / Breakaway Rails** | `≥ 5 mm` rails if parts `< 3 mm` to edge | **$2\times 5.0\text{ mm}$ V-score/mouse-bite rails on $y=0, 80\text{ mm}$ edges + $4\times 2.0\text{ mm}$ tooling holes** | Allows `USB-C`, `SW_PWR`, and `MDBT50Q` edge antenna to sit flush on the $80\times 120\text{ mm}$ edge during PCBWay SMT conveyor transport |
 | **Silkscreen & Fab Layer** | `0.15 mm` width, `0.80 mm` height | **`0.15 mm` stroke, `1.0 mm` text height**, IPC-A-610 Pin-1 dots on `F.SilkS` & `F.Fab` | Eliminates orientation ambiguity during PCBWay turnkey DFM review |
@@ -206,8 +213,8 @@ To guarantee **zero fine-line, micro-drill, or special-process surcharges** and 
 | **8-Ch EEG ADC** | `U1` | `ADS1299IPAG` | TI 8-Ch 24-Bit Low-Noise Biopotential AFE, TQFP-64 (`0.5 mm`) | 1 | \$58.00 |
 | **Ch 1–8 Buffers** | `U2–U5` | `OPA4376AIPWR` | TI Precision Low-Noise CMOS Quad Op-Amp ($0.2\text{ pA}$, $7.5\text{ nV}/\sqrt{\text{Hz}}$), TSSOP-14 | 4 | \$19.60 (\$4.90 ea) |
 | **REF Buf + Opt TIA**| `U6` | `OPA2376AIDR` | TI Precision Dual CMOS Op-Amp (`U6A` = `REF` buffer, `U6B` = Optical TIA), SOIC-8 | 1 | \$3.40 |
-| **Impedance Mux** | `U7–U11` | `TMUX1134PWR` | TI $\pm 2.5\text{ V}$ $3\text{ pA}$-Leakage Quad SPDT Switch, TSSOP-20 | 5 | \$19.00 (\$3.80 ea) |
-| **ESD Clamps** | `D1–D18` | `BAV199` | Low-Leakage ($< 5\text{ pA}$) Dual Series Diode, SOT-23 | 18 | \$3.60 |
+| **Impedance/AAF Mux** | `U7–U11` | `TMUX1134PWR` | TI $\pm 2.5\text{ V}$ $3\text{ pA}$-Leakage Quad SPDT Switch, TSSOP-20 | 5 | \$19.00 (\$3.80 ea) |
+| **ESD & Rail Clamps** | `D1–D18`, `D19–D20` | `BAV199` + `SLVU2.8.TCT` | `18×` Low-Leakage (`< 5 pA`) Dual Diode + `2×` Semtech `2.8 V` EPD Snapback Rail TVS (`SOT-23`) | 18+2 | \$4.80 |
 | **MCU + BLE 5** | `U12` | `MDBT50Q-1MV2` | Raytac Nordic `nRF52840` Module (FCC/CE, PCB Antenna, USB, `1 MB` Flash) | 1 | \$9.80 |
 | **OTA / Buf Flash**| `U13` | `W25Q64JVSSIQ` | Winbond `8 MB` QSPI NOR Flash (BLE OTA Dual-Slot + SD Shock Buffer), SOIC-8 | 1 | \$1.20 |
 | **Master Clock** | `Y1` | `ASE-2.048MHz-LC-T` | Abracon $2.048\text{ MHz}$ $\pm 25\text{ ppm}$ Low-Jitter CMOS Oscillator | 1 | \$1.90 |
@@ -216,18 +223,18 @@ To guarantee **zero fine-line, micro-drill, or special-process surcharges** and 
 | **Charger & Gauge**| `U16, U17`| `BQ24074RGTR` + `MAX17048G+` | TI Power-Path Li-Ion Charger + ADI `I2C` Fuel Gauge | 1+1 | \$4.80 |
 | **Bipolar Supply** | `U18` | `LM27762DSSR` | TI $\pm 2.50\text{ V}$ Low-Noise Charge Pump + Dual LDOs, WSON-12 | 1 | \$3.90 |
 | **3.3V Regulators**| `U19, U20`| `TPS63802DLAR` + `TLV75533PDBVR`| Digital Buck-Boost ($3.3\text{ V}$) + Dedicated SD Card LDO ($3.3\text{ V}$) | 1+1 | \$3.40 |
-| **Triggers & Logic**| `U21–U23` | `SFH 203 P` + `TLV3201` + `MCP4018` + `SN74LVC2G17` | Photodiode + Comparator + `I2C` Pot + Schmitt Trigger | Set | \$4.20 |
-| **Headers, Passives & LiPo** | — | $2\times 10$ `2.54 mm` Input & GPIO Headers + `0603`/`0805` `0.1%`/`C0G` + `1500 mAh` LiPo | No `DB25` or custom shielded harness needed in v1.0 | 1 | \$18.00 |
-| **Total Component BOM** | | | **Single Unit Component Cost (excluding PCBWay fab/assembly fee)** | | **~\$171.80** |
+| **Triggers & Logic**| `U21–U23, U25` | `SFH 203 P` + `TLV3201` + `MCP4018` + `SN74LVC2G17` + `SN74LVC1G32` | Photodiode + Comparator + `I2C` Pot + Dual Schmitt Trigger + 2-Input OR Gate | Set | \$4.40 |
+| **Headers, Passives & LiPo** | — | $2\times 10$ `2.54 mm` Headers + `0805` `56.2k`/`100k` `0.1%` + `0603` `C0G` + `1500 mAh` LiPo | No `DB25` or custom shielded harness needed in v1.0 | 1 | \$18.00 |
+| **Total Component BOM** | | | **Single Unit Component Cost (excluding PCBWay fab/assembly fee)** | | **~\$173.20** |
 
 ---
 
 ## 8. Software Stack & Electrode Characterization Protocol
 
-* **Firmware (`nRF52840` — Zephyr / PlatformIO)**: Hardware `PPI->SPIM` acquisition, 9-point Goertzel EIS sweep (`7.8 Hz – 4 kHz`), concurrent BLE 5.0 2M PHY streaming + Isolated USB-C CDC + FatFs `BDF+` SD logging, and BLE/USB OTA DFU.
+* **Firmware (`nRF52840` — Zephyr / PlatformIO)**: Hardware `PPI->SPIM` acquisition, 9-point RC-calibrated Goertzel AC lead-off impedance sweep (`7.8 Hz – 4 kHz`, subtracting `2 × 56.2 kΩ` and applying RC dummy gain/phase calibration), concurrent BLE 5.0 2M PHY streaming + Isolated USB-C CDC + FatFs `BDF+` SD logging, and BLE/USB OTA DFU.
 * **Host Python Suite (`eeg-eep-studio`)**: `Lab Streaming Layer` (`pylsl`) outlet + `MNE-Python` automated pipeline comparing `CH1–4` (PEDOT:PSS/Ag+DES) vs. `CH5–8` (Commercial Gold Standard) across:
-  1. **Bench Unbalanced RC Phantom**: $5\text{ k}\Omega \parallel 47\text{ nF}$ vs. $50\text{ k}\Omega \parallel 10\text{ nF}$ $50/60\text{ Hz}$ rejection check.
-  2. **$0\text{–}8\text{ h}$ Hydration & Drift Tracking**: Automated 15-minute 9-frequency Bode $|Z(f)|$ + DC half-cell offset logging alongside ambient `T/RH%`.
+  1. **Bench Unbalanced RC Phantom & Impedance Calibration**: $5\text{ k}\Omega \parallel 47\text{ nF}$ vs. $50\text{ k}\Omega \parallel 10\text{ nF}$ $50/60\text{ Hz}$ rejection check plus `0.1%` / `C0G` RC dummy calibration curve for $|Z_{\text{LOFF}}(f)|$.
+  2. **$0\text{–}8\text{ h}$ Hydration & Drift Tracking**: Automated 15-minute 9-frequency calibrated AC lead-off $|Z_{\text{LOFF}}(f)|$ + DC half-cell offset logging alongside ambient `T/RH%`.
   3. **Simultaneous Scalp Benchmarks**: Eyes-Closed/Eyes-Open Occipital Alpha ($8\text{–}12\text{ Hz}$) SNR & correlation, plus photodiode-locked VEP/SSVEP phase coherence (`1,000 SPS`).
 
 ---
@@ -235,7 +242,7 @@ To guarantee **zero fine-line, micro-drill, or special-process surcharges** and 
 ## 9. Phased Execution Roadmap (KiCad 10 + MCP + PCBWay)
 
 1. **Phase 1 — Cloud Environment & Repo Setup (Current Step)**: Install & persist **KiCad `10.0.8`**, **KiCad 10 IPC API MCP Server (`kicad-mcp-kipy` & `KiCAD-MCP-Server`)**, `ngspice-42`, `gcc-arm-none-eabi` / `west` / `platformio`, and Python EEG/EIS packages in `/home/antigravity/env-setup.sh`.
-2. **Phase 2 — KiCad 10 Hierarchical Schematics & SPICE**: Capture `EEG-EEP-8C.kicad_pro` (`AFE_Input_Block`, `ADS1299_Core`, `Power_Iso_USBC`, `nRF52840_Triggers_SD`), run `kicad-cli sch erc`, and verify CMRR & DRL phase margin in `ngspice`.
+2. **Phase 2 — KiCad 10 Hierarchical Schematics & SPICE**: Capture `EEG-EEP-8C.kicad_pro` (`AFE_Input_Block`, `ADS1299_Core`, `Power_Iso_USBC`, `nRF52840_Triggers_SD`), run `kicad-cli sch erc`, and verify CMRR, DRL phase margin, and switched-AAF lead-off accuracy in `ngspice`.
 3. **Phase 3 — KiCad 10 4-Layer PCB Layout & PCBWay Turnkey Package**: Apply `PCBWay_4L_Standard.kicad_dru` (`6 mil` track/space, `0.30/0.60 mm` vias, Green LPI, Top-only SMT, $5\text{ mm}$ breakaway rails + $3\times$ fiducials), utilize KiCad 10 **PCB Design Blocks** for matched $8\times$ AFE channel routing, pass zero-error `kicad-cli pcb drc`, and export PCBWay Gerbers, Excellon drills, Centroid PnP CSV, and Turnkey BOM CSV.
-4. **Phase 4 — `nRF52840` Firmware & Python Characterization Suite**: Implement DMA acquisition, 9-point EIS sweep, BLE/USB/SD transports, and `MNE-Python` analysis scripts.
-5. **Phase 5 — PCBWay PCBA Bring-Up & DES vs. Commercial Trials**: Validate the 22 test points, run internal `ADS1299` square-wave self-test, and execute comparative scalp recordings.
+4. **Phase 4 — `nRF52840` Firmware & Python Characterization Suite**: Implement DMA acquisition, 9-point RC-calibrated AC lead-off sweep, BLE/USB/SD transports, and `MNE-Python` analysis scripts.
+5. **Phase 5 — PCBWay PCBA Bring-Up & DES vs. Commercial Trials**: Validate the 22 test points, run internal `ADS1299` square-wave self-test, calibrate `LOFF` against precision RC dummy loads, and execute comparative scalp recordings.

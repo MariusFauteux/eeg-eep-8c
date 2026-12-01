@@ -4,7 +4,7 @@
 *   Electrode N (Commercial Wet Ag/AgCl):      Rn = 5 kOhm  || Cn = 47 nF
 *
 * Case A: Unbuffered passive RC front-end (Rprot=4.99k, Raa=1k, Ccm=1nF, Cdiff=4.7nF)
-* Case B: EEG-EEP-8C OPA4376 Buffered + PCB-Guarded front-end (Cin_eff = 3 pF, Rin = 1 TOhm)
+* Case B: EEG-EEP-8C OPA4376 Buffered + PCB-Guarded front-end (Rprot=56.2k IEC 60601-1, Cin_eff=3pF, Rin=1TOhm)
 
 * 1 V AC Common-Mode 50 Hz Interference Source on Subject Body
 Vcm body 0 AC 1.0 0
@@ -31,8 +31,9 @@ Cp_b body ep_b 10n
 Rn_b body en_b 5k
 Cn_b body en_b 47n
 
-Rprot_pb ep_b bufp_in 4.99k
-Rprot_nb en_b bufn_in 4.99k
+* IEC 60601-1 single-fault current-limiting input resistors (2.5V / 56.2k = 44.5 uA < 50 uA SFC)
+Rprot_pb ep_b bufp_in 56.2k
+Rprot_nb en_b bufn_in 56.2k
 
 * OPA4376 Input Impedance with On-PCB Guard Ring (~3 pF effective, 1 TOhm)
 Rin_pb bufp_in 0 1T
@@ -40,18 +41,26 @@ Cin_pb bufp_in 0 3p
 Rin_nb bufn_in 0 1T
 Cin_nb bufn_in 0 3p
 
-* Unity-gain buffer (GBW ~ 5.5 MHz single-pole model, Rout = 0.5 Ohm)
+* Unity-gain buffer (Rout = 0.5 Ohm)
 Ebuf_p bufp_int 0 bufp_in 0 1.0
 Rbuf_p bufp_int bufp_out 0.5
 Ebuf_n bufn_int 0 bufn_in 0 1.0
 Rbuf_n bufn_int bufn_out 0.5
 
-* Downstream Anti-Aliasing RC (isolated from electrode impedance by buffer!)
-Raa_pb   bufp_out adcp_b 1k
-Raa_nb   bufn_out adcn_b 1k
-Ccm_pb   adcp_b 0 100p
-Ccm_nb   adcn_b 0 100p
-Cdiff_b  adcp_b adcn_b 4.7n
+* Pre-Mux Anti-Aliasing RC (isolated from electrode impedance by buffer; switched out in IMP_MODE=1)
+Raa_pb   bufp_out aafp_b 1k
+Raa_nb   bufn_out aafn_b 1k
+Ccm_pb   aafp_b 0 100p
+Ccm_nb   aafn_b 0 100p
+Cdiff_b  aafp_b aafn_b 4.7n
+
+* TMUX1134PWR SPDT Switch (SxA -> D, Ron = 2.0 Ohm, Con = 12 pF) + ADS1299 Input (15 pF, 1 GOhm)
+Rmux_pb  aafp_b adcp_b 2.0
+Rmux_nb  aafn_b adcn_b 2.0
+Cadc_pb  adcp_b 0 27p
+Cadc_nb  adcn_b 0 27p
+Radc_pb  adcp_b 0 1G
+Radc_nb  adcn_b 0 1G
 
 .ac dec 20 1 10k
 

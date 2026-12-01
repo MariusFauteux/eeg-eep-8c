@@ -1,8 +1,8 @@
 * EEG-EEP-8C Active BIAS (Driven Right Leg / DRL) Loop Stability & 50 Hz Suppression (ngspice)
 * Verifies loop gain T(j*2*pi*f), unity-gain crossover, phase margin, and 50 Hz CM suppression
-* of the ADS1299 Active BIAS amplifier (Rfb = 1 MOhm || Cfb = 1.5 nF C0G -> 106.1 Hz pole,
-* Rseries = 10 kOhm + 4.99 kOhm protection) driving capacitive PEDOT:PSS/Ag+DES electrodes
-* across three impedance corners with Cbody = 200 pF to earth ground:
+* of the ADS1299 Active BIAS amplifier (Rfb = 1 MOhm || Cfb = 4.7 nF C0G -> 33.9 Hz pole,
+* Rseries = 10 kOhm R202 + 100 kOhm R118 IEC 60601-1 protection = 110 kOhm total) driving
+* capacitive PEDOT:PSS/Ag+DES electrodes across three impedance corners with Cbody = 200 pF:
 *   Corner 1 (Hydrated DES):          Re = 15 kOhm || Ce = 100 nF
 *   Corner 2 (Nominal Semi-Dry DES):  Re = 50 kOhm || Ce = 47 nF
 *   Corner 3 (Worst-Case Dry/Hair):   Re = 80 kOhm || Ce = 10 nF
@@ -30,9 +30,9 @@ V_inj loop_stim 0 AC 1.0 0
 Rsum_1   loop_stim inv_1 12.5k
 Xamp_1   0 inv_1 bout_1 ads1299_bias_amp
 Rfb_1    inv_1 bout_1 1Meg
-Cfb_1    inv_1 bout_1 1.5n
+Cfb_1    inv_1 bout_1 4.7n
 Rser_1   bout_1 bdrv_1 10k
-Rprot_1  bdrv_1 elec_1 4.99k
+Rprot_1  bdrv_1 elec_1 100k
 Re_1     elec_1 body_1 15k
 Ce_1     elec_1 body_1 100n
 Cbody_1  body_1 0      200p
@@ -42,9 +42,9 @@ Rbody_dc1 body_1 0     10G
 Rsum_2   loop_stim inv_2 12.5k
 Xamp_2   0 inv_2 bout_2 ads1299_bias_amp
 Rfb_2    inv_2 bout_2 1Meg
-Cfb_2    inv_2 bout_2 1.5n
+Cfb_2    inv_2 bout_2 4.7n
 Rser_2   bout_2 bdrv_2 10k
-Rprot_2  bdrv_2 elec_2 4.99k
+Rprot_2  bdrv_2 elec_2 100k
 Re_2     elec_2 body_2 50k
 Ce_2     elec_2 body_2 47n
 Cbody_2  body_2 0      200p
@@ -54,9 +54,9 @@ Rbody_dc2 body_2 0     10G
 Rsum_3   loop_stim inv_3 12.5k
 Xamp_3   0 inv_3 bout_3 ads1299_bias_amp
 Rfb_3    inv_3 bout_3 1Meg
-Cfb_3    inv_3 bout_3 1.5n
+Cfb_3    inv_3 bout_3 4.7n
 Rser_3   bout_3 bdrv_3 10k
-Rprot_3  bdrv_3 elec_3 4.99k
+Rprot_3  bdrv_3 elec_3 100k
 Re_3     elec_3 body_3 80k
 Ce_3     elec_3 body_3 10n
 Cbody_3  body_3 0      200p
@@ -74,12 +74,12 @@ Cmains_open mains_ac body_open 2p
 Cbody_open  body_open 0 200p
 Rleak_open  body_open 0 10G
 
-* Passive ground electrode baseline (50 kOhm || 47 nF + 14.99 kOhm tied passively to AGND):
+* Passive ground electrode baseline (50 kOhm || 47 nF + 110 kOhm tied passively to AGND):
 Cmains_pas  mains_ac body_pas 2p
 Cbody_pas   body_pas 0 200p
 Rleak_pas   body_pas 0 10G
 Rser_pas    0        bdrv_pas 10k
-Rprot_pas   bdrv_pas elec_pas 4.99k
+Rprot_pas   bdrv_pas elec_pas 100k
 Re_pas      elec_pas body_pas 50k
 Ce_pas      elec_pas body_pas 47n
 
@@ -92,9 +92,9 @@ E_cmsense   cm_buf 0 body_cl 0 1.0
 Rsum_cl     cm_buf inv_cl 12.5k
 Xamp_cl     0 inv_cl bout_cl ads1299_bias_amp
 Rfb_cl      inv_cl bout_cl 1Meg
-Cfb_cl      inv_cl bout_cl 1.5n
+Cfb_cl      inv_cl bout_cl 4.7n
 Rser_cl     bout_cl bdrv_cl 10k
-Rprot_cl    bdrv_cl elec_cl 4.99k
+Rprot_cl    bdrv_cl elec_cl 100k
 Re_cl       elec_cl body_cl 50k
 Ce_cl       elec_cl body_cl 47n
 
